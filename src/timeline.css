@@ -16,6 +16,9 @@
 .step-button { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid #d9dcd2; border-radius: 50%; color: #65745d; background: #f8f7f3; cursor: pointer; }
 .step-button:hover { background: #e5e9df; }
 .player-buttons .play-button { min-width: 122px; justify-content: center; }
+.music-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 0 12px; border: 1px solid #d9dcd2; border-radius: 22px; color: #7b7e75; background: #f8f7f3; font-size: 11px; cursor: pointer; white-space: nowrap; }
+.music-toggle.enabled { color: #52654b; border-color: #b9c3b2; background: #e8ece4; }
+.music-toggle:disabled { color: #a3a59d; background: #efeee9; cursor: not-allowed; }
 .speed-controls { display: flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid #dfe0d8; border-radius: 24px; background: #f7f6f1; }
 .speed-controls button { padding: 8px 11px; border: 0; border-radius: 18px; color: #7d8077; background: transparent; font-size: 11px; cursor: pointer; white-space: nowrap; }
 .speed-controls button.selected { color: #fff; background: #74856b; }
@@ -49,7 +52,7 @@
   .spotlight-copy p { font-size: 11px; }
   .spotlight-caption { margin-top: 18px; font-size: 9px; }
   .timeline-player { flex-direction: column; align-items: stretch; gap: 12px; }
-  .player-buttons { justify-content: center; }
+  .player-buttons { justify-content: center; flex-wrap: wrap; }
   .speed-controls { justify-content: space-between; width: 100%; }
   .speed-controls button { flex: 1; padding: 8px 4px; font-size: 10px; }
   .month-chip { min-width: 106px; max-width: 106px; }

@@ -43,6 +43,10 @@ Firebase 설정은 `src/firebase.js`에 이미 입력되어 있습니다. 이 �
 
 투표 횟수에는 제한이 없습니다. 같은 브라우저에서 같은 책에 반복 투표하거나, 투표할 때마다 다른 책을 골라도 됩니다. 각 투표는 Firestore에 별도 기록으로 저장되고 결과에 실시간 반영됩니다.
 
+## 타임라인 배경음악 넣기
+
+원하는 MP3 파일을 프로젝트의 `public` 폴더에 `bgm.mp3`라는 이름으로 넣으면 타임라인 재생과 함께 반복 재생됩니다. 음악 파일 없이도 타임라인은 정상 작동합니다. 다른 파일명이나 경로를 사용하려면 `src/bgm.js`의 `BGM_SOURCE` 값을 바꾸세요. 브라우저에서 다른 탭으로 이동하면 타임라인과 음악이 함께 멈춥니다.
+
 ## GitHub에 올리기
 
 GitHub 계정이 없다면 [github.com](https://github.com/)에서 가입합니다. GitHub에서 **New repository**를 눌러 저장소를 만들고 이름을 `reading-club-retrospective`처럼 정하세요. 처음에는 **README, .gitignore 파일을 추가하지 않는 빈 저장소**로 만들면 편합니다.

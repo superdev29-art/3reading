@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { onSnapshot, addDoc, serverTimestamp } from 'firebase/firestore';
-import { ArrowDown, BookOpen, ChevronDown, ChevronLeft, ChevronRight, CirclePause, CirclePlay, Heart, Sparkles } from 'lucide-react';
+import { ArrowDown, BookOpen, ChevronDown, ChevronLeft, ChevronRight, CirclePause, CirclePlay, Heart, Music2, Sparkles, VolumeX } from 'lucide-react';
 import { books } from './books';
 import { collection, db } from './firebase';
+import { BGM_SOURCE } from './bgm';
 import './style.css';
 import './book-covers.css';
 import './timeline.css';
@@ -51,10 +52,58 @@ function Cover({ book, compact = false }) {
 function App() {
   const [votes, setVotes] = useState([]), [choice, setChoice] = useState(''), [voteState, setVoteState] = useState('loading'), [sendingVote, setSendingVote] = useState(false);
   const [playing, setPlaying] = useState(false), [step, setStep] = useState(0), [speed, setSpeed] = useState(1.5);
+  const [musicEnabled, setMusicEnabled] = useState(true), [musicAvailable, setMusicAvailable] = useState(true), [musicPlaying, setMusicPlaying] = useState(false);
+  const audioRef = useRef(null);
 
+  function startMusic() {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.play().then(() => setMusicPlaying(true)).catch(error => {
+      setMusicPlaying(false);
+      if (error?.name !== 'NotAllowedError' && error?.name !== 'AbortError') setMusicAvailable(false);
+    });
+  }
+  function toggleMusic() {
+    const nextEnabled = !musicEnabled;
+    setMusicEnabled(nextEnabled);
+    if (nextEnabled && playing && musicAvailable) startMusic();
+    if (!nextEnabled) { audioRef.current?.pause(); setMusicPlaying(false); }
+  }
+
+  useEffect(() => {
+    const audio = new Audio(BGM_SOURCE);
+    audio.loop = true;
+    audio.volume = 0.28;
+    audio.preload = 'none';
+    const handleError = () => { setMusicAvailable(false); setMusicPlaying(false); };
+    audio.addEventListener('error', handleError);
+    audioRef.current = audio;
+    return () => { audio.pause(); audio.removeEventListener('error', handleError); audioRef.current = null; };
+  }, []);
   useEffect(() => {
     if (!db) { setVoteState('error'); return; }
     return onSnapshot(collection(db, 'readingVotes'), snap => { setVotes(snap.docs.map(d => d.data())); setVoteState('ready'); }, err => { console.error(err); setVoteState('error'); });
+  }, []);
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (playing && musicEnabled && musicAvailable) {
+      if (audio.paused) startMusic();
+    } else {
+      audio.pause();
+      setMusicPlaying(false);
+    }
+  }, [playing, musicEnabled, musicAvailable]);
+  useEffect(() => {
+    const pauseWhenHidden = () => {
+      if (document.hidden) {
+        setPlaying(false);
+        audioRef.current?.pause();
+        setMusicPlaying(false);
+      }
+    };
+    document.addEventListener('visibilitychange', pauseWhenHidden);
+    return () => document.removeEventListener('visibilitychange', pauseWhenHidden);
   }, []);
   useEffect(() => {
     if (!playing) return;
@@ -73,6 +122,18 @@ function App() {
     try { await addDoc(collection(db, 'readingVotes'), { bookId: choice, createdAt: serverTimestamp() }); }
     catch (error) { console.error(error); alert('투표를 저장하지 못했어요. Firestore 설정과 규칙을 확인해 주세요.'); }
     finally { setSendingVote(false); }
+  }
+
+  function toggleTimelinePlayback() {
+    if (playing) {
+      setPlaying(false);
+      audioRef.current?.pause();
+      setMusicPlaying(false);
+      return;
+    }
+    if (step >= books.length - 1) setStep(0);
+    setPlaying(true);
+    if (musicEnabled && musicAvailable) startMusic();
   }
 
   return <>
@@ -100,7 +161,7 @@ function App() {
           <div className="spotlight-copy"><span className="spotlight-kicker">OUR READING · {String(step + 1).padStart(2, '0')} / {books.length}</span><time>{monthLabel(books[step].date)}</time><h3>{books[step].title}</h3><p>{books[step].author === '영화' ? <span className="film-label">FILM · 영화</span> : books[step].author}</p><span className="spotlight-caption">함께 읽고 나눈 우리의 한 페이지</span></div>
         </div>
         <div className="timeline-player">
-          <div className="player-buttons"><button className="step-button" onClick={() => { setPlaying(false); setStep(current => Math.max(0, current - 1)); }} aria-label="이전 책"><ChevronLeft/></button><button className="play-button" onClick={() => { if (playing) setPlaying(false); else { if (step >= books.length - 1) setStep(0); setPlaying(true); } }} aria-label={playing ? '일시정지' : '재생'}>{playing ? <CirclePause/> : <CirclePlay/>}{playing ? '일시정지' : '재생'}</button><button className="step-button" onClick={() => { setPlaying(false); setStep(current => Math.min(books.length - 1, current + 1)); }} aria-label="다음 책"><ChevronRight/></button></div>
+          <div className="player-buttons"><button className="step-button" onClick={() => { setPlaying(false); setStep(current => Math.max(0, current - 1)); }} aria-label="이전 책"><ChevronLeft/></button><button className="play-button" onClick={toggleTimelinePlayback} aria-label={playing ? '일시정지' : '재생'}>{playing ? <CirclePause/> : <CirclePlay/>}{playing ? '일시정지' : '재생'}</button><button className="step-button" onClick={() => { setPlaying(false); setStep(current => Math.min(books.length - 1, current + 1)); }} aria-label="다음 책"><ChevronRight/></button><button className={`music-toggle ${musicEnabled ? 'enabled' : ''}`} disabled={!musicAvailable} onClick={toggleMusic} aria-pressed={musicEnabled && musicAvailable} title={!musicAvailable ? 'public 폴더에 bgm.mp3를 추가하면 사용할 수 있어요' : musicEnabled ? '배경음악 끄기' : '배경음악 켜기'}>{musicAvailable && musicEnabled ? <Music2 size={16}/> : <VolumeX size={16}/>}<span>{musicAvailable ? (musicEnabled ? (musicPlaying ? 'BGM 재생 중' : 'BGM 켜짐') : 'BGM 꺼짐') : 'BGM 파일 없음'}</span></button></div>
           <div className="speed-controls" aria-label="재생 속도">{[[1, '1x 느리게'], [1.5, '1.5x 보통'], [2, '2x 빠르게']].map(([value, label]) => <button key={value} className={speed === value ? 'selected' : ''} onClick={() => setSpeed(value)}>{label}</button>)}</div>
         </div>
         <div className="timeline-navigation"><div className="progress-label"><span>진행 상황</span><span>{step + 1} / {books.length}</span></div><input className="timeline-range" type="range" min="0" max={books.length - 1} value={step} style={{ '--range-progress': `${step / (books.length - 1) * 100}` }} aria-label="타임라인 진행 위치" onChange={event => { setPlaying(false); setStep(Number(event.target.value)); }}/><div className="month-chips">{books.map((book, index) => <button key={book.id} className={`month-chip ${index === step ? 'active' : ''} ${index < step ? 'passed' : ''}`} onClick={() => { setPlaying(false); setStep(index); }}><span>{monthLabel(book.date)}</span><small>{book.title}</small></button>)}</div></div>
