@@ -25,10 +25,17 @@ const palettes = [
 ];
 
 function Cover({ book, compact = false }) {
+  const [imageFailed, setImageFailed] = useState(false);
+  useEffect(() => setImageFailed(false), [book.cover]);
   const index = Math.max(0, books.findIndex(item => item.id === book.id));
   const [background, ink, accent] = palettes[index % palettes.length];
   if (compact) {
     return <span className="vote-cover-icon" style={{ '--cover-bg': background, '--cover-ink': ink }}><BookOpen size={17}/></span>;
+  }
+  if (book.cover && !imageFailed) {
+    return <div className="cover image-cover" aria-label={`${monthLabel(book.date)} ${book.title} 표지`}>
+      <img src={book.cover} alt={`${book.title} 표지`} loading="lazy" decoding="async" onError={() => setImageFailed(true)}/>
+    </div>;
   }
   return (
     <div className="cover design-cover" style={{ '--cover-bg': background, '--cover-ink': ink, '--cover-accent': accent }} aria-label={`${monthLabel(book.date)} ${book.title} ${book.author}`}>
