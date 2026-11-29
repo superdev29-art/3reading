@@ -1,0 +1,21 @@
+// 표지 이미지를 바꾸려면 cover 값에 이미지 주소를 입력하세요.
+export const books = [
+  { id: 'mickey7', date: '2025-02', title: '미키7', author: '에드워드 애슈턴', cover: '' },
+  { id: 'siddhartha', date: '2025-04', title: '싯타르타', author: '헤르만 헤세', cover: '' },
+  { id: 'young-writers-2025', date: '2025-05', title: '2025 제16회 젊은작가상 수상작품집', author: '백온유 외', cover: '' },
+  { id: 'fascism', date: '2025-07', title: '파시즘', author: '케빈 패스모어', cover: '' },
+  { id: 'jigoro-gliko', date: '2025-08', title: '지뢰 글리코', author: '아오사키 유고', cover: '' },
+  { id: 'religions-map', date: '2025-09', title: '지도로 읽는다 세계 5대 종교 지식도감', author: '라이프사이언스', cover: '' },
+  { id: 'satantango', date: '2025-11', title: '사탄탱고', author: '크러스너호르커이 라슬로', cover: '' },
+  { id: 'marx-beginner', date: '2026-01', title: '마르크스는 처음입니다만', author: '이시카와 야스히로', cover: '' },
+  { id: 'godfather', date: '2026-02', title: '대부 1', author: '영화', cover: '' },
+  { id: 'sengoku-map', date: '2026-03', title: '지도로 읽는다 일본 전국시대 130년 지정학', author: '코스믹출판', cover: '' },
+  { id: 'latin-class', date: '2026-04', title: '라틴어 수업', author: '한동일', cover: '' },
+  { id: 'goodbye', date: '2026-05', title: '안녕이라 그랬어', author: '김애란', cover: '' },
+  { id: 'wealth-humanities', date: '2026-07', title: '부의 인문학', author: '브라운스톤(우석)', cover: '' },
+  { id: 'money-anxiety', date: '2026-08', title: '돈 때문에 불안하다는 착각', author: '다우치 마나부', cover: '' },
+  { id: 'rose-knife', date: '2026-09', title: '장미와 나이프', author: '히가시노 게이고', cover: '' },
+  { id: 'modern-europe', date: '2026-10', title: '근대 유럽의 형성', author: '이영림·주경철·최갑수', cover: '' },
+  { id: 'birds-blood', date: '2026-11', title: '피를 마시는 새 1, 2권', author: '이영도', cover: '' },
+  { id: 'villain', date: '2026-12', title: '악인', author: '요시다 슈이치', cover: '' },
+];

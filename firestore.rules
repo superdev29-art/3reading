@@ -1,0 +1,17 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /readingVotes/{voteId} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['bookId', 'createdAt'])
+        && request.resource.data.bookId in [
+          'mickey7', 'siddhartha', 'young-writers-2025', 'fascism', 'jigoro-gliko',
+          'religions-map', 'satantango', 'marx-beginner', 'godfather', 'sengoku-map',
+          'latin-class', 'goodbye', 'wealth-humanities', 'money-anxiety', 'rose-knife',
+          'modern-europe', 'birds-blood', 'villain'
+        ]
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}
