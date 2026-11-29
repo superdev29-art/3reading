@@ -8,6 +8,7 @@ import { BGM_SOURCE } from './bgm';
 import './style.css';
 import './book-covers.css';
 import './timeline.css';
+import './title.css';
 
 const monthLabel = value => {
   const [year, month] = value.split('-');
@@ -138,13 +139,13 @@ function App() {
 
   return <>
     <header className="topbar">
-      <a className="brand" href="#top"><span className="brand-icon"><BookOpen size={19}/></span>페이지 사이</a>
+      <a className="brand" href="#top"><span className="brand-icon"><BookOpen size={19}/></span>페이지 사이(켠지태 독서회)</a>
       <nav><a href="#books">함께 읽은 책</a><a href="#timeline">시간의 흐름</a><a href="#vote">우리의 투표</a></nav>
       <span className="edition">독서회 기록 · 2025—2026</span>
     </header>
     <main id="top">
       <section className="hero">
-        <div className="hero-copy"><span className="eyebrow"><Sparkles size={14}/> OUR READING CLUB · 2025—2026</span><h1>페이지 사이,<br/><em>우리의 시간</em></h1><p>함께 읽고, 나누고, 기억한 이야기들.<br/>책장을 넘길 때마다 우리의 시간이 쌓였습니다.</p><a className="text-link" href="#books">우리의 책장 둘러보기 <ArrowDown size={16}/></a></div>
+        <div className="hero-copy"><span className="eyebrow"><Sparkles size={14}/> OUR READING CLUB · 2025—2026</span><h1>페이지 사이<br/><em className="hero-club-name">(켠지태 독서회)</em></h1><p>함께 읽고, 나누고, 기억한 이야기들.<br/>책장을 넘길 때마다 우리의 시간이 쌓였습니다.</p><a className="text-link" href="#books">우리의 책장 둘러보기 <ArrowDown size={16}/></a></div>
         <div className="hero-art"><div className="art-note note-one">읽고 나눈<br/>우리의 이야기</div><div className="art-stack"><div className="art-book art-book-1"><span>천천히<br/>읽는 마음</span></div><div className="art-book art-book-2"><span>함께라서<br/>더 오래</span></div><div className="art-book art-book-3"><span>페이지 사이<br/>우리의 시간</span></div></div><div className="art-note note-two">✳ 기억하고 싶은<br/>문장과 순간</div><div className="art-sun"/></div>
         <div className="hero-stats"><div><strong>{books.length}</strong><span>함께 읽은 책</span></div><i/><div><strong>22</strong><span>함께한 달</span></div><i/><div><strong>1</strong><span>계속 이어질 이야기</span></div></div>
       </section>
@@ -174,7 +175,7 @@ function App() {
           <button className="submit-vote" disabled={sendingVote || !choice || voteState !== 'ready'} onClick={castVote}>{sendingVote ? '투표를 등록하고 있어요…' : voteState === 'error' ? 'Firestore 연결을 확인해 주세요' : '이 책에 투표하기'} <ChevronDown size={16}/></button><p className="vote-footnote">투표 횟수에 제한이 없어요. 원하는 책에 여러 번 투표할 수 있습니다.</p>
         </div>
       </section>
-      <footer><a className="brand" href="#top"><span className="brand-icon"><BookOpen size={17}/></span>페이지 사이</a><span>책으로 이어진 우리의 시간 · 2025—2026</span><a href="#top">처음으로 ↑</a></footer>
+      <footer><a className="brand" href="#top"><span className="brand-icon"><BookOpen size={17}/></span>페이지 사이(켠지태 독서회)</a><span>책으로 이어진 우리의 시간 · 2025—2026</span><a href="#top">처음으로 ↑</a></footer>
     </main>
   </>;
 }
