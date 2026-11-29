@@ -5,35 +5,105 @@ import { ArrowDown, BookOpen, ChevronDown, CirclePause, CirclePlay, Heart, Spark
 import { books } from './books';
 import { collection, db } from './firebase';
 import './style.css';
+import './book-covers.css';
 
-const monthLabel = value => { const [y, m] = value.split('-'); return `${y}년 ${Number(m)}월`; };
-function Cover({ book, large = false }) { return book.cover ? <img className={`cover ${large ? 'cover-large' : ''}`} src={book.cover} alt={`${book.title} 표지`} /> : <div className={`cover placeholder ${large ? 'cover-large' : ''}`} aria-label="표지 이미지 준비 중"><BookOpen size={large ? 36 : 25} strokeWidth={1.4}/><span>우리의<br/>읽는 시간</span></div>; }
+const monthLabel = value => {
+  const [year, month] = value.split('-');
+  return `${year}년 ${Number(month)}월`;
+};
+
+const palettes = [
+  ['#dce3d8', '#34483e', '#91a58f'], ['#e9dfd2', '#594638', '#c29a70'],
+  ['#e6dce2', '#574253', '#b58da8'], ['#d9e0df', '#344c50', '#7fa0a0'],
+  ['#e8ddd0', '#604b3d', '#c29776'], ['#dce2e8', '#394a5d', '#8a9eb7'],
+  ['#dfdce6', '#443c55', '#9b8eaf'], ['#e6e1d1', '#514a31', '#b4a66e'],
+  ['#dce2df', '#374d46', '#7e9c8f'], ['#e8dcd5', '#5a413b', '#bd8c78'],
+  ['#e4e0d4', '#4f4b3a', '#aaa078'], ['#e8d9d7', '#5b3f42', '#bb8987'],
+  ['#e3dfd2', '#504b3b', '#a89a6c'], ['#dce3e6', '#344951', '#84a4ac'],
+  ['#e7dce0', '#563e48', '#b28a99'], ['#dbe0d6', '#3c4b3d', '#8c9e82'],
+  ['#d9dce5', '#3d4155', '#8b91ad'], ['#e5dcd3', '#54453a', '#b58e73'],
+];
+
+function Cover({ book, compact = false }) {
+  const index = Math.max(0, books.findIndex(item => item.id === book.id));
+  const [background, ink, accent] = palettes[index % palettes.length];
+  if (compact) {
+    return <span className="vote-cover-icon" style={{ '--cover-bg': background, '--cover-ink': ink }}><BookOpen size={17}/></span>;
+  }
+  return (
+    <div className="cover design-cover" style={{ '--cover-bg': background, '--cover-ink': ink, '--cover-accent': accent }} aria-label={`${monthLabel(book.date)} ${book.title} ${book.author}`}>
+      <span className="cover-topline"><span>{monthLabel(book.date)}</span><span>READING CLUB</span></span>
+      <span className="cover-decoration" aria-hidden="true" />
+      <span className="cover-copy"><strong>{book.title}</strong><small>{book.author === '영화' ? 'FILM · 영화' : book.author}</small></span>
+      <span className="cover-bottom"><i/>{book.author === '영화' ? 'SCREENING NOTE' : 'BOOK CLUB · MEMORY'}</span>
+    </div>
+  );
+}
+
 function App() {
   const [votes, setVotes] = useState([]), [choice, setChoice] = useState(''), [voteState, setVoteState] = useState('loading'), [sendingVote, setSendingVote] = useState(false);
   const [playing, setPlaying] = useState(false), [step, setStep] = useState(-1), [speed, setSpeed] = useState(1);
+
   useEffect(() => {
     if (!db) { setVoteState('error'); return; }
     return onSnapshot(collection(db, 'readingVotes'), snap => { setVotes(snap.docs.map(d => d.data())); setVoteState('ready'); }, err => { console.error(err); setVoteState('error'); });
   }, []);
-  useEffect(() => { if (!playing) return; const timer = setInterval(() => setStep(n => { if (n >= books.length - 1) { setPlaying(false); return n; } return n + 1; }), 1800 / speed); return () => clearInterval(timer); }, [playing, speed]);
-  const counts = useMemo(() => votes.reduce((acc, v) => { acc[v.bookId] = (acc[v.bookId] || 0) + 1; return acc; }, {}), [votes]);
-  const ranked = [...books].sort((a, b) => (counts[b.id] || 0) - (counts[a.id] || 0)); const total = votes.length;
+  useEffect(() => {
+    if (!playing) return;
+    const timer = setInterval(() => setStep(current => {
+      if (current >= books.length - 1) { setPlaying(false); return current; }
+      return current + 1;
+    }), 1800 / speed);
+    return () => clearInterval(timer);
+  }, [playing, speed]);
+
+  const counts = useMemo(() => votes.reduce((acc, vote) => { acc[vote.bookId] = (acc[vote.bookId] || 0) + 1; return acc; }, {}), [votes]);
+  const ranked = [...books].sort((a, b) => (counts[b.id] || 0) - (counts[a.id] || 0));
+  const total = votes.length;
+
   async function castVote() {
     if (!choice || sendingVote || !db) return;
     setSendingVote(true);
     try { await addDoc(collection(db, 'readingVotes'), { bookId: choice, createdAt: serverTimestamp() }); }
-    catch (err) { console.error(err); alert('투표를 저장하지 못했어요. Firestore 설정과 규칙을 확인해 주세요.'); }
+    catch (error) { console.error(error); alert('투표를 저장하지 못했어요. Firestore 설정과 규칙을 확인해 주세요.'); }
     finally { setSendingVote(false); }
   }
+
   return <>
-    <header className="topbar"><a className="brand" href="#top"><span className="brand-icon"><BookOpen size={19}/></span>페이지 사이</a><nav><a href="#books">함께 읽은 책</a><a href="#timeline">시간의 흐름</a><a href="#vote">우리의 투표</a></nav><span className="edition">독서회 기록 · 2025—2026</span></header>
+    <header className="topbar">
+      <a className="brand" href="#top"><span className="brand-icon"><BookOpen size={19}/></span>페이지 사이</a>
+      <nav><a href="#books">함께 읽은 책</a><a href="#timeline">시간의 흐름</a><a href="#vote">우리의 투표</a></nav>
+      <span className="edition">독서회 기록 · 2025—2026</span>
+    </header>
     <main id="top">
-      <section className="hero"><div className="hero-copy"><span className="eyebrow"><Sparkles size={14}/> OUR READING CLUB · 2025—2026</span><h1>페이지 사이,<br/><em>우리의 시간</em></h1><p>함께 읽고, 나누고, 기억한 이야기들.<br/>책장을 넘길 때마다 우리의 시간이 쌓였습니다.</p><a className="text-link" href="#books">우리의 책장 둘러보기 <ArrowDown size={16}/></a></div><div className="hero-art"><div className="art-note note-one">읽고 나눈<br/>우리의 이야기</div><div className="art-stack"><div className="art-book art-book-1"><span>천천히<br/>읽는 마음</span></div><div className="art-book art-book-2"><span>함께라서<br/>더 오래</span></div><div className="art-book art-book-3"><span>페이지 사이<br/>우리의 시간</span></div></div><div className="art-note note-two">✳ 기억하고 싶은<br/>문장과 순간</div><div className="art-sun"/></div><div className="hero-stats"><div><strong>{books.length}</strong><span>함께 읽은 책</span></div><i/><div><strong>22</strong><span>함께한 달</span></div><i/><div><strong>1</strong><span>계속 이어질 이야기</span></div></div></section>
-      <section id="books" className="section books-section"><div className="section-heading"><div><span className="eyebrow">THE BOOKSHELF</span><h2>함께 읽은 책</h2><p>한 권 한 권에 우리의 대화와 마음이 담겼어요.</p></div><span className="count-pill">18 BOOKS</span></div><div className="book-grid">{books.map((book, i) => <article className="book-card" key={book.id}><div className="cover-wrap"><Cover book={book}/><span className="book-number">{String(i + 1).padStart(2, '0')}</span></div><div className="book-info"><time>{monthLabel(book.date)}</time><h3>{book.title}</h3><p>{book.author}</p></div></article>)}</div></section>
-      <section id="timeline" className="timeline-section"><div className="section-heading"><div><span className="eyebrow">A LITTLE JOURNEY</span><h2>우리의 시간 여행</h2><p>첫 모임부터 지금까지, 함께 읽은 순간을 따라가 봐요.</p></div><div className="timeline-controls"><button className="play-button" onClick={() => { if (step >= books.length - 1) setStep(-1); setPlaying(!playing); }} aria-label={playing ? '일시정지' : '재생'}>{playing ? <CirclePause/> : <CirclePlay/>}{playing ? '일시정지' : '재생하기'}</button><label>속도 <select value={speed} onChange={e => setSpeed(Number(e.target.value))}><option value="0.7">느리게</option><option value="1">보통</option><option value="1.8">빠르게</option></select></label></div></div><div className="timeline-progress"><div style={{width: `${Math.max(0, (step + 1) / books.length * 100)}%`}}/></div><div className="timeline-track">{books.map((book, i) => <button className={`timeline-item ${i === step ? 'active' : ''} ${i < step ? 'passed' : ''}`} key={book.id} onClick={() => { setStep(i); setPlaying(false); }}><span className="timeline-dot"/><time>{monthLabel(book.date)}</time><strong>{book.title}</strong><small>{book.author}</small></button>)}</div>{step >= 0 && <div className="now-reading"><Cover book={books[step]} large/><div><span>NOW READING · {step + 1} / {books.length}</span><h3>{books[step].title}</h3><p>{monthLabel(books[step].date)} · {books[step].author}</p></div><button onClick={() => setStep(n => Math.max(-1, n - 1))} aria-label="이전">‹</button><button onClick={() => setStep(n => Math.min(books.length - 1, n + 1))} aria-label="다음">›</button></div>}</section>
-      <section id="vote" className="vote-section"><div className="vote-intro"><span className="eyebrow">A BOOK TO REMEMBER</span><h2>가장 재밌었던 책,<br/><em>여러분의 한 표는?</em></h2><p>우리의 시간을 가장 즐겁게 채워준 책을 골라주세요.<br/>투표 결과는 모두에게 실시간으로 보여요.</p><div className="vote-total"><Heart size={17}/><strong>{total}</strong>표가 모였어요</div></div><div className="vote-panel"><div className="vote-panel-head"><div><strong>책을 선택해 주세요</strong><span>원하는 만큼 여러 번 투표할 수 있어요</span></div><span className="live-tag"><i/> LIVE</span></div><div className="vote-options">{ranked.map((book, i) => { const n = counts[book.id] || 0; const pct = total ? Math.round(n / total * 100) : 0; return <label className={`vote-option ${choice === book.id ? 'selected' : ''}`} key={book.id}><input type="radio" name="vote" value={book.id} checked={choice === book.id} onChange={() => setChoice(book.id)}/><span className="rank">{i + 1}</span><Cover book={book}/><span className="option-title"><strong>{book.title}</strong><small>{monthLabel(book.date)}</small></span><span className="vote-count">{n}<small>표</small></span><span className="vote-bar"><i style={{width: `${pct}%`}}/></span></label>; })}</div><button className="submit-vote" disabled={sendingVote || !choice || voteState !== 'ready'} onClick={castVote}>{sendingVote ? '투표를 등록하고 있어요…' : voteState === 'error' ? 'Firestore 연결을 확인해 주세요' : '이 책에 투표하기'} <ChevronDown size={16}/></button><p className="vote-footnote">투표 횟수에 제한이 없어요. 원하는 책에 여러 번 투표할 수 있습니다.</p></div></section>
+      <section className="hero">
+        <div className="hero-copy"><span className="eyebrow"><Sparkles size={14}/> OUR READING CLUB · 2025—2026</span><h1>페이지 사이,<br/><em>우리의 시간</em></h1><p>함께 읽고, 나누고, 기억한 이야기들.<br/>책장을 넘길 때마다 우리의 시간이 쌓였습니다.</p><a className="text-link" href="#books">우리의 책장 둘러보기 <ArrowDown size={16}/></a></div>
+        <div className="hero-art"><div className="art-note note-one">읽고 나눈<br/>우리의 이야기</div><div className="art-stack"><div className="art-book art-book-1"><span>천천히<br/>읽는 마음</span></div><div className="art-book art-book-2"><span>함께라서<br/>더 오래</span></div><div className="art-book art-book-3"><span>페이지 사이<br/>우리의 시간</span></div></div><div className="art-note note-two">✳ 기억하고 싶은<br/>문장과 순간</div><div className="art-sun"/></div>
+        <div className="hero-stats"><div><strong>{books.length}</strong><span>함께 읽은 책</span></div><i/><div><strong>22</strong><span>함께한 달</span></div><i/><div><strong>1</strong><span>계속 이어질 이야기</span></div></div>
+      </section>
+
+      <section id="books" className="section books-section">
+        <div className="section-heading"><div><span className="eyebrow">THE BOOKSHELF</span><h2>함께 읽은 책</h2><p>한 권 한 권에 우리의 대화와 마음이 담겼어요.</p></div><span className="count-pill">18 BOOKS</span></div>
+        <div className="book-grid">{books.map(book => <article className="book-card" key={book.id}><Cover book={book}/></article>)}</div>
+      </section>
+
+      <section id="timeline" className="timeline-section">
+        <div className="section-heading"><div><span className="eyebrow">A LITTLE JOURNEY</span><h2>우리의 시간 여행</h2><p>첫 모임부터 지금까지, 함께 읽은 순간을 따라가 봐요.</p></div><div className="timeline-controls"><button className="play-button" onClick={() => { if (step >= books.length - 1) setStep(-1); setPlaying(!playing); }} aria-label={playing ? '일시정지' : '재생'}>{playing ? <CirclePause/> : <CirclePlay/>}{playing ? '일시정지' : '재생하기'}</button><label>속도 <select value={speed} onChange={event => setSpeed(Number(event.target.value))}><option value="0.7">느리게</option><option value="1">보통</option><option value="1.8">빠르게</option></select></label></div></div>
+        <div className="timeline-progress"><div style={{ width: `${Math.max(0, (step + 1) / books.length * 100)}%` }}/></div>
+        <div className="timeline-track">{books.map((book, index) => <button className={`timeline-item ${index === step ? 'active' : ''} ${index < step ? 'passed' : ''}`} key={book.id} onClick={() => { setStep(index); setPlaying(false); }} aria-label={`${monthLabel(book.date)} ${book.title} ${book.author}`}><span className="timeline-dot"/><Cover book={book}/></button>)}</div>
+        {step >= 0 && <div className="now-reading"><div className="now-reading-cover"><Cover book={books[step]}/></div><div><span>NOW READING · {step + 1} / {books.length}</span><h3>{books[step].title}</h3><p>{monthLabel(books[step].date)} · {books[step].author}</p></div><button onClick={() => setStep(current => Math.max(-1, current - 1))} aria-label="이전">‹</button><button onClick={() => setStep(current => Math.min(books.length - 1, current + 1))} aria-label="다음">›</button></div>}
+      </section>
+
+      <section id="vote" className="vote-section">
+        <div className="vote-intro"><span className="eyebrow">A BOOK TO REMEMBER</span><h2>가장 재밌었던 책,<br/><em>여러분의 한 표는?</em></h2><p>우리의 시간을 가장 즐겁게 채워준 책을 골라주세요.<br/>투표 결과는 모두에게 실시간으로 보여요.</p><div className="vote-total"><Heart size={17}/><strong>{total}</strong>표가 모였어요</div></div>
+        <div className="vote-panel"><div className="vote-panel-head"><div><strong>책을 선택해 주세요</strong><span>원하는 만큼 여러 번 투표할 수 있어요</span></div><span className="live-tag"><i/> LIVE</span></div>
+          <div className="vote-options">{ranked.map((book, index) => { const count = counts[book.id] || 0; const percent = total ? Math.round(count / total * 100) : 0; return <label className={`vote-option ${choice === book.id ? 'selected' : ''}`} key={book.id}><input type="radio" name="vote" value={book.id} checked={choice === book.id} onChange={() => setChoice(book.id)}/><span className="rank">{index + 1}</span><Cover book={book} compact/><span className="option-title"><strong>{book.title}</strong><small>{monthLabel(book.date)}</small></span><span className="vote-count">{count}<small>표</small></span><span className="vote-bar"><i style={{ width: `${percent}%` }}/></span></label>; })}</div>
+          <button className="submit-vote" disabled={sendingVote || !choice || voteState !== 'ready'} onClick={castVote}>{sendingVote ? '투표를 등록하고 있어요…' : voteState === 'error' ? 'Firestore 연결을 확인해 주세요' : '이 책에 투표하기'} <ChevronDown size={16}/></button><p className="vote-footnote">투표 횟수에 제한이 없어요. 원하는 책에 여러 번 투표할 수 있습니다.</p>
+        </div>
+      </section>
       <footer><a className="brand" href="#top"><span className="brand-icon"><BookOpen size={17}/></span>페이지 사이</a><span>책으로 이어진 우리의 시간 · 2025—2026</span><a href="#top">처음으로 ↑</a></footer>
     </main>
   </>;
 }
+
 createRoot(document.getElementById('root')).render(<App/>);
