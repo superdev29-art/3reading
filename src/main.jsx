@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { onSnapshot, addDoc, serverTimestamp } from 'firebase/firestore';
-import { ArrowDown, BookOpen, ChevronDown, CirclePause, CirclePlay, Heart, Sparkles } from 'lucide-react';
+import { ArrowDown, BookOpen, ChevronDown, ChevronLeft, ChevronRight, CirclePause, CirclePlay, Heart, Sparkles } from 'lucide-react';
 import { books } from './books';
 import { collection, db } from './firebase';
 import './style.css';
 import './book-covers.css';
+import './timeline.css';
 
 const monthLabel = value => {
   const [year, month] = value.split('-');
@@ -49,7 +50,7 @@ function Cover({ book, compact = false }) {
 
 function App() {
   const [votes, setVotes] = useState([]), [choice, setChoice] = useState(''), [voteState, setVoteState] = useState('loading'), [sendingVote, setSendingVote] = useState(false);
-  const [playing, setPlaying] = useState(false), [step, setStep] = useState(-1), [speed, setSpeed] = useState(1);
+  const [playing, setPlaying] = useState(false), [step, setStep] = useState(0), [speed, setSpeed] = useState(1.5);
 
   useEffect(() => {
     if (!db) { setVoteState('error'); return; }
@@ -57,12 +58,10 @@ function App() {
   }, []);
   useEffect(() => {
     if (!playing) return;
-    const timer = setInterval(() => setStep(current => {
-      if (current >= books.length - 1) { setPlaying(false); return current; }
-      return current + 1;
-    }), 1800 / speed);
-    return () => clearInterval(timer);
-  }, [playing, speed]);
+    if (step >= books.length - 1) { setPlaying(false); return; }
+    const timer = setTimeout(() => setStep(current => Math.min(books.length - 1, current + 1)), 2800 / speed);
+    return () => clearTimeout(timer);
+  }, [playing, speed, step]);
 
   const counts = useMemo(() => votes.reduce((acc, vote) => { acc[vote.bookId] = (acc[vote.bookId] || 0) + 1; return acc; }, {}), [votes]);
   const ranked = [...books].sort((a, b) => (counts[b.id] || 0) - (counts[a.id] || 0));
@@ -95,10 +94,16 @@ function App() {
       </section>
 
       <section id="timeline" className="timeline-section">
-        <div className="section-heading"><div><span className="eyebrow">A LITTLE JOURNEY</span><h2>우리의 시간 여행</h2><p>첫 모임부터 지금까지, 함께 읽은 순간을 따라가 봐요.</p></div><div className="timeline-controls"><button className="play-button" onClick={() => { if (step >= books.length - 1) setStep(-1); setPlaying(!playing); }} aria-label={playing ? '일시정지' : '재생'}>{playing ? <CirclePause/> : <CirclePlay/>}{playing ? '일시정지' : '재생하기'}</button><label>속도 <select value={speed} onChange={event => setSpeed(Number(event.target.value))}><option value="0.7">느리게</option><option value="1">보통</option><option value="1.8">빠르게</option></select></label></div></div>
-        <div className="timeline-progress"><div style={{ width: `${Math.max(0, (step + 1) / books.length * 100)}%` }}/></div>
-        <div className="timeline-track">{books.map((book, index) => <button className={`timeline-item ${index === step ? 'active' : ''} ${index < step ? 'passed' : ''}`} key={book.id} onClick={() => { setStep(index); setPlaying(false); }} aria-label={`${monthLabel(book.date)} ${book.title} ${book.author}`}><span className="timeline-dot"/><Cover book={book}/></button>)}</div>
-        {step >= 0 && <div className="now-reading"><div className="now-reading-cover"><Cover book={books[step]}/></div><div><span>NOW READING · {step + 1} / {books.length}</span><h3>{books[step].title}</h3><p>{monthLabel(books[step].date)} · {books[step].author}</p></div><button onClick={() => setStep(current => Math.max(-1, current - 1))} aria-label="이전">‹</button><button onClick={() => setStep(current => Math.min(books.length - 1, current + 1))} aria-label="다음">›</button></div>}
+        <div className="section-heading"><div><span className="eyebrow">A LITTLE JOURNEY</span><h2>우리의 시간 여행</h2><p>첫 모임부터 지금까지, 함께 읽은 순간을 따라가 봐요.</p></div><span className="timeline-total">{String(step + 1).padStart(2, '0')} <i>/</i> {books.length}</span></div>
+        <div className="timeline-spotlight" key={books[step].id}>
+          <div className="spotlight-cover"><Cover book={books[step]}/></div>
+          <div className="spotlight-copy"><span className="spotlight-kicker">OUR READING · {String(step + 1).padStart(2, '0')} / {books.length}</span><time>{monthLabel(books[step].date)}</time><h3>{books[step].title}</h3><p>{books[step].author === '영화' ? <span className="film-label">FILM · 영화</span> : books[step].author}</p><span className="spotlight-caption">함께 읽고 나눈 우리의 한 페이지</span></div>
+        </div>
+        <div className="timeline-player">
+          <div className="player-buttons"><button className="step-button" onClick={() => { setPlaying(false); setStep(current => Math.max(0, current - 1)); }} aria-label="이전 책"><ChevronLeft/></button><button className="play-button" onClick={() => { if (playing) setPlaying(false); else { if (step >= books.length - 1) setStep(0); setPlaying(true); } }} aria-label={playing ? '일시정지' : '재생'}>{playing ? <CirclePause/> : <CirclePlay/>}{playing ? '일시정지' : '재생'}</button><button className="step-button" onClick={() => { setPlaying(false); setStep(current => Math.min(books.length - 1, current + 1)); }} aria-label="다음 책"><ChevronRight/></button></div>
+          <div className="speed-controls" aria-label="재생 속도">{[[1, '1x 느리게'], [1.5, '1.5x 보통'], [2, '2x 빠르게']].map(([value, label]) => <button key={value} className={speed === value ? 'selected' : ''} onClick={() => setSpeed(value)}>{label}</button>)}</div>
+        </div>
+        <div className="timeline-navigation"><div className="progress-label"><span>진행 상황</span><span>{step + 1} / {books.length}</span></div><input className="timeline-range" type="range" min="0" max={books.length - 1} value={step} style={{ '--range-progress': `${step / (books.length - 1) * 100}` }} aria-label="타임라인 진행 위치" onChange={event => { setPlaying(false); setStep(Number(event.target.value)); }}/><div className="month-chips">{books.map((book, index) => <button key={book.id} className={`month-chip ${index === step ? 'active' : ''} ${index < step ? 'passed' : ''}`} onClick={() => { setPlaying(false); setStep(index); }}><span>{monthLabel(book.date)}</span><small>{book.title}</small></button>)}</div></div>
       </section>
 
       <section id="vote" className="vote-section">
